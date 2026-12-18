@@ -208,6 +208,7 @@ pipeline {
                         -e POSTGRES_PASSWORD=todopass \
                         -e BROWSER=chrome \
                         -e HEADLESS=true \
+                        -e IMPLICIT_WAIT=3 \
                         -e SCREENSHOT_ON_FAILURE=true \
                         -e SCREENSHOTS_DIR=/results/screenshots \
                         -v "${WORKSPACE}/selenium-results:/results" \
@@ -274,9 +275,9 @@ pipeline {
 
                     NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
                     echo "=== Verifying Live Endpoints at http://${NODE_IP}:30080 ==="
-                    curl -fsS "http://${NODE_IP}:30080/health" ; echo ""
-                    curl -fsS "http://${NODE_IP}:30080/stats-health" ; echo ""
-                    curl -fsS "http://${NODE_IP}:30080/api/stats" ; echo ""
+                    curl -fsS --max-time 15 --retry 5 --retry-delay 3 --retry-all-errors "http://${NODE_IP}:30080/health" ; echo ""
+                    curl -fsS --max-time 15 --retry 5 --retry-delay 3 --retry-all-errors "http://${NODE_IP}:30080/stats-health" ; echo ""
+                    curl -fsS --max-time 15 --retry 5 --retry-delay 3 --retry-all-errors "http://${NODE_IP}:30080/api/stats" ; echo ""
                 '''
             }
         }
@@ -303,8 +304,8 @@ pipeline {
 
                     NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
                     echo "=== Verifying Prometheus & Grafana Health ==="
-                    curl -fsS -o /dev/null -w "Prometheus Ready HTTP: %{http_code}\n" "http://${NODE_IP}:30090/-/ready"
-                    curl -fsS "http://${NODE_IP}:30300/api/health" ; echo ""
+                    curl -fsS --max-time 15 --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null -w "Prometheus Ready HTTP: %{http_code}\n" "http://${NODE_IP}:30090/-/ready"
+                    curl -fsS --max-time 15 --retry 5 --retry-delay 3 --retry-all-errors "http://${NODE_IP}:30300/api/health" ; echo ""
                 '''
             }
         }
