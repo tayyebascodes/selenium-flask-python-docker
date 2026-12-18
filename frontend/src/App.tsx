@@ -64,10 +64,34 @@ const App: React.FC = () => {
   /** Error message to display, or null if no error */
   const [error, setError] = useState<string | null>(null);
 
+  /** Analytics data fetched from the stats-service microservice */
+  const [serviceStats, setServiceStats] = useState<{
+    completion_rate: number;
+    version: string;
+    total: number;
+  } | null>(null);
+
+  const fetchServiceStats = async (): Promise<void> => {
+    try {
+      const resp = await fetch(`${API_URL}/api/stats`);
+      if (resp.ok) {
+        const data = await resp.json();
+        setServiceStats(data);
+      }
+    } catch {
+      // Optional microservice badge - ignore in unit mock mode
+    }
+  };
+
   // Fetch all todos on component mount
   useEffect(() => {
     fetchTodos();
   }, []);
+
+  // Refresh microservice analytics whenever todos change
+  useEffect(() => {
+    fetchServiceStats();
+  }, [todos]);
 
   /**
    * Fetches all todos from the backend API.
@@ -390,6 +414,14 @@ const App: React.FC = () => {
             <span>Total: {todos.length}</span>
             <span>Completed: {todos.filter((t: Todo) => t.completed).length}</span>
             <span>Pending: {todos.filter((t: Todo) => !t.completed).length}</span>
+          </div>
+        )}
+
+        {/* Microservice Analytics Badge (stats-service) */}
+        {serviceStats && (
+          <div className="microservice-status" style={{ marginTop: '12px', textAlign: 'center', fontSize: '0.85rem', color: '#555' }}>
+            <span>Analytics Microservice (stats-service v{serviceStats.version}): </span>
+            <strong>{serviceStats.completion_rate}% completed</strong>
           </div>
         )}
       </div>

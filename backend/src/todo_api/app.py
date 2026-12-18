@@ -7,6 +7,8 @@ The API uses PostgreSQL for data persistence and supports CORS for frontend inte
 from typing import Dict, Any, Tuple, Optional
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+from prometheus_client import CollectorRegistry
+from prometheus_flask_exporter import PrometheusMetrics
 import psycopg2
 from psycopg2.extras import RealDictCursor
 import os
@@ -39,6 +41,12 @@ def create_app(config: Optional[Dict[str, Any]] = None) -> Flask:
 
     # Register routes
     register_routes(app)
+
+    # Expose Prometheus /metrics endpoint (isolated registry during tests to avoid duplicate timeseries)
+    if app.config.get('TESTING'):
+        PrometheusMetrics(app, registry=CollectorRegistry(), group_by='endpoint')
+    else:
+        PrometheusMetrics(app, group_by='endpoint')
 
     return app
 
@@ -109,7 +117,7 @@ def register_routes(app: Flask) -> None:
         try:
             conn = get_db_connection()
             conn.close()
-            return jsonify({'status': 'healthy', 'database': 'connected'}), 200
+            return jsonify({'status': 'healthy', 'database': 'connected', 'version': os.getenv('APP_VERSION', __version__)}), 200
         except Exception as e:
             return jsonify({'status': 'unhealthy', 'error': str(e)}), 500
 

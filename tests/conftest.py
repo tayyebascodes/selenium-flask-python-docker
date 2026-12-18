@@ -45,7 +45,16 @@ def clean_database():
             conn.close()
             print("[TEST] Database cleaned before test")
         except Exception as e:
-            print(f"[TEST] Warning: Could not clean database: {e}")
+            print(f"[TEST] Direct DB cleanup unavailable ({e}); falling back to REST API cleanup")
+            try:
+                import requests as _req
+                resp = _req.get(f"{TestConfig.BACKEND_URL.rstrip('/')}/api/todos", timeout=10)
+                if resp.status_code == 200:
+                    for item in resp.json():
+                        _req.delete(f"{TestConfig.BACKEND_URL.rstrip('/')}/api/todos/{item['id']}", timeout=10)
+                    print("[TEST] Cleaned via backend REST API")
+            except Exception as api_err:
+                print(f"[TEST] Warning: API cleanup also failed: {api_err}")
 
     yield
 
