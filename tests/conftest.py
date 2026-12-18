@@ -16,6 +16,8 @@ from pathlib import Path
 
 from config import TestConfig, is_unit_mode
 
+_CACHED_CHROME_DRIVER = None
+
 
 @pytest.fixture(scope='session', autouse=True)
 def print_test_config():
@@ -36,7 +38,8 @@ def clean_database():
                 port=TestConfig.DB_PORT,
                 dbname=TestConfig.DB_NAME,
                 user=TestConfig.DB_USER,
-                password=TestConfig.DB_PASSWORD
+                password=TestConfig.DB_PASSWORD,
+                connect_timeout=2
             )
             cursor = conn.cursor()
             cursor.execute("TRUNCATE TABLE todos RESTART IDENTITY CASCADE;")
@@ -87,7 +90,10 @@ def driver(request):
         options.add_argument('--proxy-bypass-list=localhost,127.0.0.1,frontend,backend,postgres')
 
         # Get chromedriver path and ensure we use the actual binary, not THIRD_PARTY_NOTICES
-        driver_path = ChromeDriverManager().install()
+        global _CACHED_CHROME_DRIVER
+        if _CACHED_CHROME_DRIVER is None:
+            _CACHED_CHROME_DRIVER = ChromeDriverManager().install()
+        driver_path = _CACHED_CHROME_DRIVER
 
         # Fix for webdriver-manager returning wrong file from chrome-for-testing structure
         if 'THIRD_PARTY_NOTICES' in driver_path or not driver_path.endswith('chromedriver'):

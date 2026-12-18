@@ -34,6 +34,7 @@ RUN wget -q -O /tmp/geckodriver.tar.gz https://github.com/mozilla/geckodriver/re
 
 # Set working directory
 WORKDIR /tests
+ENV PYTHONPATH=/tests
 
 # Copy requirements and install Python dependencies
 COPY requirements.txt .
